@@ -1,7 +1,7 @@
 <p style="text-align: center;"><a href="" target="_blank"><img alt="" style="text-align: center;" src="public/preview.png"></a></p>
 
 <h1 style="text-align: center;">🗃️ React Material Fileuploader</h1>
-<p style="text-align: center;">developed with <a target="_blank" href="https://mui.com">@mui v5</a> </p>
+<p style="text-align: center;">developed with <a target="_blank" href="https://mui.com">@mui v9</a> </p>
 
 <p style="text-align: center;">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue.svg">
@@ -12,7 +12,7 @@
 
 ---
 
-React mui fileuploader is a React component based on @mui v5 that allows you to upload files with an awesome ui component.
+React mui fileuploader is a React component based on @mui v9 (React 18/19) that allows you to upload files with an awesome ui component.
 
 ## [DEMO](https://eb6ie7.csb.app/)
 
