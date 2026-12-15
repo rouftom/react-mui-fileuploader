@@ -1,10 +1,9 @@
 import React, { useRef } from 'react'
-import PropTypes from 'prop-types'
 import { useTheme } from '@mui/material/styles'
 import { Typography, Avatar, IconButton, Box } from "@mui/material"
 import CloseIcon from "@mui/icons-material/Close"
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined'
-import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline'
+import PlayCircleOutlinedIcon from '@mui/icons-material/PlayCircleOutlined'
 import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
 import { FileAttachmentProps } from "./index.types"
 
@@ -38,7 +37,7 @@ function FileAttachment(props: FileAttachmentProps) {
   if (/\.(mp.|midi|mkv|avi)$/i.test(file.name)) {
     // eslint-disable-next-line react/display-name
     DefaultIcon = () => (
-      <PlayCircleOutlineIcon color="primary" fontSize="large" />
+      <PlayCircleOutlinedIcon color="primary" fontSize="large" />
     )
   }
 
@@ -98,14 +97,6 @@ function FileAttachment(props: FileAttachmentProps) {
       </Box>
     </>
   )
-}
-
-FileAttachment.propTypes = {
-  size: PropTypes.string,
-  file: PropTypes.object,
-  disabled: PropTypes.bool,
-  index: PropTypes.number.isRequired,
-  handleRemoveFile: PropTypes.func.isRequired
 }
 
 export default FileAttachment

@@ -1,41 +1,53 @@
-import {PaperProps} from '@mui/material'
-import {OverridableComponent} from "@mui/material/OverridableComponent"
-import {PaperTypeMap} from "@mui/material/Paper/Paper"
+import type { ChangeEvent, DragEvent, MouseEvent } from 'react'
+import type { PaperProps } from '@mui/material'
 
 export interface FileAttachmentProps {
-  /** size of the attachment */
-  size: string,
-  /** file content of the attachment */
-  file: FileProps,
-  /** index of the attachment */
-  index: number,
-  /** boolean to indicate if the attachment is disabled or not */
-  disabled?: boolean,
-  /** callback function passed to the remove button onClick handler*/
-  handleRemoveFile: Function
+  /** taille formatée de la pièce jointe (ex. `12.34 Kb`) */
+  size: string
+  /** fichier affiché */
+  file: FileProps
+  /** index de la pièce jointe dans la liste */
+  index: number
+  /** désactive le bouton de suppression */
+  disabled?: boolean
+  /** callback du bouton de suppression */
+  handleRemoveFile: (
+    event: MouseEvent<HTMLButtonElement>,
+    index: number
+  ) => void
 }
 
+export type AddFileHandler = (
+  event: ChangeEvent<HTMLInputElement> | DragEvent<HTMLElement> | Event,
+  filesTab?: FileList | ExtendedFileProps[] | null
+) => boolean
+
+export type RemoveFileHandler = (
+  event?: MouseEvent<HTMLButtonElement>,
+  index?: number
+) => ExtendedFileProps | void
+
 export interface ContextProps {
-  addFile: Function
-  removeFile: Function
+  addFile: AddFileHandler
+  removeFile: RemoveFileHandler
   input: HTMLInputElement | null
   files: ExtendedFileProps[]
 }
 
-export interface FileProps extends Blob{
+export interface FileProps {
   name: string
   size: number
-  path: string //| ArrayBuffer | null
+  path: string
   type: string
-  lastModified?: Date
+  lastModified?: number
   lastModifiedDate?: Date
   extension: string | undefined
   webkitRelativePath?: string
 }
 
 export interface FileActionProps {
-  event: Event,
-  files: ExtendedFileProps[]
+  event: ChangeEvent<HTMLInputElement> | DragEvent<HTMLElement> | Event
+  files: FileList | null | undefined
 }
 
 export interface ExtendedFileProps extends FileProps {
@@ -43,7 +55,7 @@ export interface ExtendedFileProps extends FileProps {
 }
 
 export interface ImageDimensionProps {
-  width: number,
+  width: number
   height: number
 }
 
@@ -54,9 +66,7 @@ export interface PlaceholderImageDimensionProps {
   xs?: ImageDimensionProps
 }
 
-// eslint-disable-next-line
-// @ts-ignore
-export interface FileUploadProps extends PaperProps{
+export interface FileUploadProps extends Omit<PaperProps, 'onError'> {
   title?: string
   header?: string
   onError?: (error: string) => void
@@ -71,18 +81,18 @@ export interface FileUploadProps extends PaperProps{
   buttonLabel?: string
   acceptedType?: string
   maxFileSize?: number
-  /*
-  * @deprecated Since version 0.3.0, please use BannerProps instead. Will be delete in next release
-  */
+  /**
+   * @deprecated Depuis 0.3.0, utiliser `BannerProps`.
+   */
   bannerProps?: PaperProps
   BannerProps?: PaperProps
   defaultFiles?: ExtendedFileProps[]
   onFilesChange?: (files: ExtendedFileProps[]) => void
-  onContextReady?: (context: object) => void
+  onContextReady?: (context: ContextProps) => void
   maxUploadFiles?: number
-  /*
-  * @deprecated Since version 0.3.0, , please use ContainerProps instead. Will be delete in next release
-  */
+  /**
+   * @deprecated Depuis 0.3.0, utiliser `ContainerProps`.
+   */
   containerProps?: PaperProps
   ContainerProps?: PaperProps
   errorSizeMessage?: string
@@ -91,17 +101,13 @@ export interface FileUploadProps extends PaperProps{
   filesContainerHeight?: number
   maxFilesContainerHeight?: number
   showPlaceholderImage?: boolean
-  PlaceholderImageDimension?: object
-  /*
-  * @deprecated Since version 0.3.0, , please use PlaceholderImageDimension instead. Will be delete in next release
-  */
-  placeholderImageDimension?: object
+  PlaceholderImageDimension?: PlaceholderImageDimensionProps
+  /**
+   * @deprecated Depuis 0.3.0, utiliser `PlaceholderImageDimension`.
+   */
+  placeholderImageDimension?: PlaceholderImageDimensionProps
+  /** @deprecated sans effet */
   LabelsGridProps?: object
+  /** @deprecated sans effet */
   PlaceholderGridProps?: object
 }
-
-declare namespace ReactMUIFileUploader {
-  const FileUpload: OverridableComponent<PaperTypeMap>
-}
-
-export default ReactMUIFileUploader.FileUpload
