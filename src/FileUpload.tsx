@@ -51,6 +51,19 @@ const StyledContainer = styled('div')(() => ({
 const oneMega = 1024 * 1024
 
 /**
+ * @name isFileDrag
+ * @description Un dépôt de fichiers (et non de texte ou d'un lien).
+ * @param event
+ * @returns boolean
+ */
+const isFileDrag = (event: React.DragEvent<HTMLElement>): boolean => {
+  const types = event.dataTransfer?.types
+
+  // Certains navigateurs n'exposent pas `types` : on ne bloque pas.
+  return !types || types.length === 0 || Array.from(types).includes('Files')
+}
+
+/**
  * @name FileUpload
  * @description Upload file component wrapper
  * @param props FileUploadProps
@@ -106,7 +119,6 @@ function FileUpload(props: FileUploadProps) {
 
   const inputRef = useRef<HTMLInputElement | null>(null)
   const buttonDeleteRef = useRef<HTMLButtonElement | null>(null)
-  const filesCardRef = useRef<HTMLDivElement | null>(null)
 
   const isXsUp = useMediaQuery(theme.breakpoints.up('xs'))
   const isSmUp = useMediaQuery(theme.breakpoints.up('sm'))
@@ -265,6 +277,18 @@ function FileUpload(props: FileUploadProps) {
     return deletedFile
   }
 
+  const isDragDropEnabled = !disabled && !disableDragDrop
+
+  /**
+   * Compte les `dragenter`/`dragleave` en cours.
+   *
+   * Ces évènements se déclenchent aussi sur les enfants de la zone (image,
+   * bouton, textes) : un simple booléen ferait clignoter le surlignage dès que
+   * le curseur passe d'un enfant à l'autre. Le compteur ne retombe à zéro
+   * qu'à la sortie réelle de la zone.
+   */
+  const dragDepth = useRef(0)
+
   /**
    * @name handleDragEnter
    * @description
@@ -272,26 +296,64 @@ function FileUpload(props: FileUploadProps) {
    */
   const handleDragEnter = useCallback(
     (event: React.DragEvent<HTMLElement>) => {
-      event.preventDefault()
-      if (!disableDragDrop) {
-        setAnimate(true)
+      if (!isDragDropEnabled || !isFileDrag(event)) {
+        return
       }
+
+      event.preventDefault()
+      dragDepth.current += 1
+      setAnimate(true)
     },
-    [disableDragDrop]
+    [isDragDropEnabled]
   )
 
   /**
    * @name handleDragOver
-   * @description
+   * @description Autorise le dépôt et affiche le curseur « copier ».
    * @returns void
    */
   const handleDragOver = useCallback(
     (event: React.DragEvent<HTMLElement>): void => {
+      if (!isDragDropEnabled || !isFileDrag(event)) {
+        return
+      }
+
       event.stopPropagation()
       event.preventDefault()
+
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'copy'
+      }
     },
-    []
+    [isDragDropEnabled]
   )
+
+  /**
+   * @name handleDragLeave
+   * @description
+   * @returns void
+   */
+  const handleDragLeave = useCallback((): void => {
+    if (!isDragDropEnabled) {
+      return
+    }
+
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+
+    if (dragDepth.current === 0) {
+      setAnimate(false)
+    }
+  }, [isDragDropEnabled])
+
+  /**
+   * @name handleDragEnd
+   * @description Le glisser est abandonné (Échap, dépôt hors zone).
+   * @returns void
+   */
+  const handleDragEnd = useCallback((): void => {
+    dragDepth.current = 0
+    setAnimate(false)
+  }, [])
 
   /**
    * @name handleDrop
@@ -303,28 +365,27 @@ function FileUpload(props: FileUploadProps) {
       event.stopPropagation()
       event.preventDefault()
 
-      if (!disableDragDrop) {
-        setAnimate(false)
-
-        setAction({
-          event,
-          files: event.dataTransfer?.files
-        })
-      }
-    },
-    [disableDragDrop]
-  )
-
-  /**
-   * @name handleDragLeave
-   * @description
-   * @returns void
-   */
-  const handleDragLeave = useCallback((): void => {
-    if (!disableDragDrop) {
+      dragDepth.current = 0
       setAnimate(false)
-    }
-  }, [disableDragDrop])
+
+      if (!isDragDropEnabled) {
+        return
+      }
+
+      const droppedFiles = event.dataTransfer?.files
+
+      // Un glisser de texte ou de lien n'a pas de fichier : rien à ajouter.
+      if (!droppedFiles || droppedFiles.length === 0) {
+        return
+      }
+
+      setAction({
+        event,
+        files: droppedFiles
+      })
+    },
+    [isDragDropEnabled]
+  )
 
   /**
    * @name getContext
@@ -339,23 +400,15 @@ function FileUpload(props: FileUploadProps) {
   })
 
   useEffect(() => {
-    if (inputRef.current && onContextReady && typeof onContextReady === 'function') {
+    if (
+      inputRef.current &&
+      onContextReady &&
+      typeof onContextReady === 'function'
+    ) {
       onContextReady(getContext())
     }
     // eslint-disable-next-line
   }, [inputRef.current])
-
-  useEffect(() => {
-    const dragDiv = filesCardRef.current
-
-    if (dragDiv && !dragDiv.ondrop && !disabled && !disableDragDrop) {
-      dragDiv.ondrop = handleDrop as unknown as typeof dragDiv.ondrop
-      dragDiv.ondragend = handleDragLeave as unknown as typeof dragDiv.ondragend
-      dragDiv.ondragover = handleDragOver as unknown as typeof dragDiv.ondragover
-      dragDiv.ondragenter = handleDragEnter as unknown as typeof dragDiv.ondragenter
-    }
-    // eslint-disable-next-line
-  }, [filesCardRef.current])
 
   useEffect(() => {
     if (
@@ -392,7 +445,6 @@ function FileUpload(props: FileUploadProps) {
     <Paper
       sx={{ p: 1 }}
       elevation={0}
-      ref={filesCardRef}
       variant="outlined"
       {...containerCompatibilityProps}
     >
@@ -422,6 +474,13 @@ function FileUpload(props: FileUploadProps) {
           background
         }}
         {...bannerCompatibilityProps}
+        // Zone de dépôt : les handlers vivent ici, pas sur le conteneur, pour
+        // que le glisser ne déclenche rien au-dessus de la liste des fichiers.
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDragEnd={handleDragEnd}
+        onDrop={handleDrop}
       >
         {showPlaceholderImage && (
           <Stack direction="column" sx={{ textAlign: 'center' }}>
@@ -476,11 +535,7 @@ function FileUpload(props: FileUploadProps) {
       </Paper>
 
       {error && (
-        <Alert
-          severity="error"
-          sx={{ mt: 1 }}
-          onClose={() => setError(null)}
-        >
+        <Alert severity="error" sx={{ mt: 1 }} onClose={() => setError(null)}>
           {error}
         </Alert>
       )}

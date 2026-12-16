@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, mock, test } from 'bun:test'
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createTheme, ThemeProvider } from '@mui/material/styles'
 
 import FileUpload from '../index'
@@ -50,6 +50,71 @@ describe('FileUpload (MUI v9)', () => {
     expect(screen.getByText('contrat.pdf')).toBeDefined()
     expect(screen.getByText('12.06 Kb')).toBeDefined()
     expect(screen.getByText('Remove all')).toBeDefined()
+  })
+
+  /** La zone en pointillés : le `Paper` qui porte l'image d'aide. */
+  const dropzone = () =>
+    screen
+      .getByAltText('Placeholder image')
+      .closest('.MuiPaper-root') as HTMLElement
+
+  test('ajoute le fichier déposé sur la zone de dépôt', async () => {
+    const onFilesChange = mock((_files: unknown) => {})
+    const { container } = renderUploader({ onFilesChange })
+    const zone = dropzone()
+    const file = new File(['contrat'], 'contrat.pdf', {
+      type: 'application/pdf'
+    })
+
+    fireEvent.dragEnter(zone, {
+      dataTransfer: { files: [file], types: ['Files'] }
+    })
+    fireEvent.dragOver(zone, {
+      dataTransfer: { files: [file], types: ['Files'] }
+    })
+
+    fireEvent.drop(zone, {
+      dataTransfer: { files: [file], types: ['Files'] }
+    })
+
+    // `FileReader.readAsDataURL` répond dans une tâche suivante.
+    await act(async () => {
+      await Bun.sleep(20)
+    })
+
+    expect(screen.getByText('contrat.pdf')).toBeDefined()
+    expect(onFilesChange).toHaveBeenCalled()
+    expect(container.querySelector('img')).not.toBeNull()
+  })
+
+  test('ignore un glisser qui ne contient pas de fichier', async () => {
+    const onError = mock((_message: string) => {})
+    renderUploader({ onError })
+    await act(async () => {
+      fireEvent.drop(dropzone(), {
+        dataTransfer: { files: [], types: ['text/plain'] }
+      })
+      await Bun.sleep(0)
+    })
+
+    expect(onError).not.toHaveBeenCalled()
+    expect(screen.queryByText('Remove all')).toBeNull()
+  })
+
+  test('disableDragDrop ignore le dépôt', async () => {
+    renderUploader({ disableDragDrop: true })
+    const file = new File(['contrat'], 'contrat.pdf', {
+      type: 'application/pdf'
+    })
+
+    await act(async () => {
+      fireEvent.drop(dropzone(), {
+        dataTransfer: { files: [file], types: ['Files'] }
+      })
+      await Bun.sleep(0)
+    })
+
+    expect(screen.queryByText('contrat.pdf')).toBeNull()
   })
 
   test('masque le placeholder quand demandé', () => {
