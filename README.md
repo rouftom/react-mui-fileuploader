@@ -218,9 +218,6 @@ root.render(<MuiFileUploader />)
 
 <a href="https://www.buymeacoffee.com/Lnp9rkM" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 40px !important;width: 180px !important;" ></a>
 
-* Btc address: `bc1qettgagenn9nc8ks7ghntjfme96yvvkfhntk774`
-
-* Eth address: `0xB0413d8D0336E263e289A915c383e152155881E0`
 
 
 
