@@ -476,8 +476,8 @@ function FileUpload(props: FileUploadProps) {
         sx={{
           p: 1,
           transition: 'background-color 200ms ease, border-color 200ms ease',
-          borderWidth: 2,
-          borderStyle: 'dashed',
+          borderWidth: 1,
+          borderStyle: 'solid',
           borderColor,
           background
         }}
