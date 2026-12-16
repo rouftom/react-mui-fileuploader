@@ -1,6 +1,6 @@
 {
   "name": "react-mui-fileuploader",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "React file upload for Material UI v9: drag and drop, validation, previews, controlled list",
   "keywords": [
     "react",
