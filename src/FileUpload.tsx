@@ -15,7 +15,7 @@ import {
   useMediaQuery,
   Stack
 } from '@mui/material'
-import { useTheme, styled } from '@mui/material/styles'
+import { alpha, useTheme, styled } from '@mui/material/styles'
 import {
   AddFileHandler,
   ContextProps,
@@ -176,7 +176,8 @@ function FileUpload(props: FileUploadProps) {
           if (maxFileSize && maxFileSize > 0) {
             if (file.size > 1024 * 1024 * maxFileSize) {
               const message =
-                errorSizeMessage || `The size of files cannot exceed ${maxFileSize}Mb`
+                errorSizeMessage ||
+                `The size of files cannot exceed ${maxFileSize}Mb`
 
               setError(message)
               onError?.(message)
@@ -228,8 +229,7 @@ function FileUpload(props: FileUploadProps) {
         }
 
         if (event.target) {
-          (event.target as HTMLInputElement).value = ''
-
+          ;(event.target as HTMLInputElement).value = ''
         }
 
         return true
@@ -437,9 +437,16 @@ function FileUpload(props: FileUploadProps) {
     // eslint-disable-next-line
   }, [files, action])
 
-  const background: string = animate
-    ? theme.palette.background.paper
-    : theme.palette.background.default
+  // Fond doux teinté par la couleur primaire du thème : la zone de dépôt se
+  // distingue du papier de la carte en clair comme en sombre, sans le contraste
+  // dur d'un aplat. Le survol renforce légèrement la teinte et la bordure.
+  const isDark = theme.palette.mode === 'dark'
+  const tint = animate ? (isDark ? 0.24 : 0.12) : isDark ? 0.08 : 0.045
+  const background = alpha(theme.palette.primary.main, tint)
+  const borderColor = alpha(
+    theme.palette.primary.main,
+    animate ? (isDark ? 0.7 : 0.55) : isDark ? 0.4 : 0.3
+  )
 
   return (
     <Paper
@@ -468,9 +475,10 @@ function FileUpload(props: FileUploadProps) {
         elevation={0}
         sx={{
           p: 1,
-          transition: 500,
+          transition: 'background-color 200ms ease, border-color 200ms ease',
           borderWidth: 2,
           borderStyle: 'dashed',
+          borderColor,
           background
         }}
         {...bannerCompatibilityProps}
