@@ -28,6 +28,7 @@ import {
 } from './index.types'
 import FileAttachment from './FileAttachment'
 import { placeholderImage } from './generated/placeholder'
+import { formatMessage, resolveMessages } from './messages'
 
 const StyledContainer = styled('div')(() => ({
   '&::-webkit-scrollbar': {
@@ -71,15 +72,15 @@ const isFileDrag = (event: React.DragEvent<HTMLElement>): boolean => {
  */
 function FileUpload(props: FileUploadProps) {
   const {
-    title = 'React Mui file uploader',
-    header = 'Drag and drop your document here',
+    title,
+    header,
     onError,
     disabled,
     imageSrc,
     getBase64 = false,
-    imageSrcAlt = 'Placeholder image',
+    imageSrcAlt,
     multiFile = true,
-    buttonLabel = 'Choose a file',
+    buttonLabel,
     maxFileSize = 0,
     bannerProps,
     BannerProps,
@@ -95,6 +96,7 @@ function FileUpload(props: FileUploadProps) {
     errorSizeMessage,
     allowedExtensions = [],
     buttonRemoveLabel,
+    messages,
     filesContainerHeight,
     maxFilesContainerHeight = 300,
     filesLayout = 'list',
@@ -103,6 +105,15 @@ function FileUpload(props: FileUploadProps) {
   } = props
 
   const theme = useTheme()
+
+  // Textes anglais par défaut, surchargeables par `messages` ; les props
+  // historiques (`title`, `header`, `buttonLabel`...) gardent la priorité.
+  const text = resolveMessages(messages)
+  const panelTitle = title ?? text.title
+  const dropHeader = header ?? text.header
+  const placeholderAlt = imageSrcAlt ?? text.imageAlt
+  const chooseLabel = buttonLabel ?? text.chooseFile
+  const removeAllLabel = buttonRemoveLabel ?? text.removeAll
 
   // Compatibilité : les props dépréciées sont fusionnées dans les nouvelles.
   const bannerCompatibilityProps = { ...bannerProps, ...BannerProps }
@@ -153,12 +164,14 @@ function FileUpload(props: FileUploadProps) {
       filesTab || (event.target as HTMLInputElement | null)?.files
 
     if ((!selectedFiles || selectedFiles.length === 0) && onError) {
-      onError('Empty file input')
+      onError(text.emptyFile)
       return false
     }
 
     if (maxUploadFiles && maxUploadFiles - files.length <= 0) {
-      const errorMessage = `You cannot attach more than ${maxUploadFiles} files`
+      const errorMessage = formatMessage(text.tooManyFiles, {
+        max: maxUploadFiles
+      })
 
       setError(errorMessage)
       onError?.(errorMessage)
@@ -177,8 +190,8 @@ function FileUpload(props: FileUploadProps) {
           if (maxFileSize && maxFileSize > 0) {
             if (file.size > 1024 * 1024 * maxFileSize) {
               const message =
-                errorSizeMessage ||
-                `The size of files cannot exceed ${maxFileSize}Mb`
+                errorSizeMessage ??
+                formatMessage(text.fileTooLarge, { max: maxFileSize })
 
               setError(message)
               onError?.(message)
@@ -194,7 +207,9 @@ function FileUpload(props: FileUploadProps) {
               ) !== -1
 
             if (!isAllowed) {
-              const errorMessage = `Extension .${extension} has been excluded`
+              const errorMessage = formatMessage(text.extensionNotAllowed, {
+                extension
+              })
 
               setError(errorMessage)
               onError?.(errorMessage)
@@ -457,13 +472,18 @@ function FileUpload(props: FileUploadProps) {
         component="div"
         sx={{ display: 'flex', color: 'text.secondary' }}
       >
-        <Box sx={{ flexGrow: 1, fontSize: 12 }}>{title}</Box>
+        <Box sx={{ flexGrow: 1, fontSize: 12 }}>{panelTitle}</Box>
 
         {files?.length > 0 && (
           <Box sx={{ fontSize: 12 }}>
-            {files.length}
-            {maxUploadFiles > 0 && `/${maxUploadFiles}`} file
-            {files?.length > 1 && 's'} joined
+            {formatMessage(
+              files.length > 1 ? text.filesJoined : text.fileJoined,
+              {
+                count: `${files.length}${
+                  maxUploadFiles > 0 ? `/${maxUploadFiles}` : ''
+                }`
+              }
+            )}
           </Box>
         )}
       </Typography>
@@ -488,7 +508,7 @@ function FileUpload(props: FileUploadProps) {
           <Stack direction="column" sx={{ textAlign: 'center' }}>
             <Box sx={{ textAlign: 'center' }}>
               <img
-                alt={imageSrcAlt}
+                alt={placeholderAlt}
                 src={imageSrc || placeholderImage}
                 width={imageDimension.width}
                 height={imageDimension.height}
@@ -499,13 +519,13 @@ function FileUpload(props: FileUploadProps) {
                 variant="h5"
                 sx={{ display: { xs: 'none', sm: 'block' } }}
               >
-                <b>{header}</b>
+                <b>{dropHeader}</b>
               </Typography>
               <Typography
                 variant="h6"
                 sx={{ display: { xs: 'block', sm: 'none' } }}
               >
-                <b>{header}</b>
+                <b>{dropHeader}</b>
               </Typography>
               <Typography variant="caption">
                 {/*leftLabel*/}
@@ -517,7 +537,7 @@ function FileUpload(props: FileUploadProps) {
                   onClick={(): void => inputRef.current?.click()}
                   sx={{ m: 0.5 }}
                 >
-                  {buttonLabel}
+                  {chooseLabel}
                 </Button>
                 {/*rightLabel*/}
               </Typography>
@@ -581,6 +601,9 @@ function FileUpload(props: FileUploadProps) {
                   index={index}
                   layout={filesLayout}
                   disabled={disabled}
+                  removeFileLabel={formatMessage(text.removeFile, {
+                    name: file.name
+                  })}
                   key={`upload-file--${index}`}
                   handleRemoveFile={(
                     event: MouseEvent<HTMLButtonElement>,
@@ -598,7 +621,7 @@ function FileUpload(props: FileUploadProps) {
               onClick={() => removeFile()}
               ref={buttonDeleteRef}
             >
-              {buttonRemoveLabel || 'Remove all'}
+              {removeAllLabel}
             </Button>
           </Typography>
         </React.Fragment>

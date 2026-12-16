@@ -13,4 +13,7 @@ export type {
   RemoveFileHandler
 } from './index.types'
 
+export { defaultMessages, formatMessage } from './messages'
+export type { FileUploadMessages } from './messages'
+
 export default FileUpload

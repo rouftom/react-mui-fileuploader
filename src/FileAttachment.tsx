@@ -14,6 +14,7 @@ function FileAttachment(props: FileAttachmentProps) {
     index,
     disabled,
     layout = 'list',
+    removeFileLabel,
     handleRemoveFile
   } = props
 
@@ -83,6 +84,8 @@ function FileAttachment(props: FileAttachmentProps) {
           <IconButton
             size="small"
             disabled={disabled}
+            aria-label={removeFileLabel}
+            title={removeFileLabel}
             onClick={(event): void => handleRemoveFile(event, index)}
           >
             <CloseIcon fontSize="small" />
@@ -164,6 +167,8 @@ function FileAttachment(props: FileAttachmentProps) {
         <Typography component="div" sx={{ mr: -0.5, textAlign: 'right' }}>
           <IconButton
             disabled={disabled}
+            aria-label={removeFileLabel}
+            title={removeFileLabel}
             onClick={(event): void => handleRemoveFile(event, index)}
           >
             <CloseIcon />

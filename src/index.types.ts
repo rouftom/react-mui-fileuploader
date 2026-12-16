@@ -1,6 +1,8 @@
 import type { ChangeEvent, DragEvent, MouseEvent } from 'react'
 import type { PaperProps } from '@mui/material'
 
+import type { FileUploadMessages } from './messages'
+
 export interface FileAttachmentProps {
   /** taille formatée de la pièce jointe (ex. `12.34 Kb`) */
   size: string
@@ -12,6 +14,8 @@ export interface FileAttachmentProps {
   index: number
   /** désactive le bouton de suppression */
   disabled?: boolean
+  /** nom accessible du bouton de suppression (`Remove {name}` par défaut) */
+  removeFileLabel?: string
   /** callback du bouton de suppression */
   handleRemoveFile: (
     event: MouseEvent<HTMLButtonElement>,
@@ -84,7 +88,7 @@ export interface FileUploadProps extends Omit<PaperProps, 'onError'> {
   acceptedType?: string
   maxFileSize?: number
   /**
-   * @deprecated Depuis 0.3.0, utiliser `BannerProps`.
+   * @deprecated Use `BannerProps`.
    */
   bannerProps?: PaperProps
   BannerProps?: PaperProps
@@ -93,13 +97,19 @@ export interface FileUploadProps extends Omit<PaperProps, 'onError'> {
   onContextReady?: (context: ContextProps) => void
   maxUploadFiles?: number
   /**
-   * @deprecated Depuis 0.3.0, utiliser `ContainerProps`.
+   * @deprecated Use `ContainerProps`.
    */
   containerProps?: PaperProps
   ContainerProps?: PaperProps
   errorSizeMessage?: string
   allowedExtensions?: string[]
   buttonRemoveLabel?: string
+  /**
+   * Textes de remplacement (anglais par défaut). Les props historiques
+   * `title`, `header`, `buttonLabel`, `buttonRemoveLabel`, `imageSrcAlt` et
+   * `errorSizeMessage` gardent la priorité.
+   */
+  messages?: Partial<FileUploadMessages>
   filesContainerHeight?: number
   maxFilesContainerHeight?: number
   /**
@@ -110,11 +120,11 @@ export interface FileUploadProps extends Omit<PaperProps, 'onError'> {
   showPlaceholderImage?: boolean
   PlaceholderImageDimension?: PlaceholderImageDimensionProps
   /**
-   * @deprecated Depuis 0.3.0, utiliser `PlaceholderImageDimension`.
+   * @deprecated Use `PlaceholderImageDimension`.
    */
   placeholderImageDimension?: PlaceholderImageDimensionProps
-  /** @deprecated sans effet */
+  /** @deprecated No effect. */
   LabelsGridProps?: object
-  /** @deprecated sans effet */
+  /** @deprecated No effect. */
   PlaceholderGridProps?: object
 }
