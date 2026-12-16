@@ -4,53 +4,65 @@ import React, {
   useEffect,
   useCallback,
   ChangeEvent,
+  MouseEvent
 } from 'react'
-import PropTypes from 'prop-types'
 import {
   Button,
-  Grid,
   Alert,
   Paper,
   Box,
-  Hidden,
   Typography,
   useMediaQuery,
-  TypographyProps, PaperProps,
+  Stack
 } from '@mui/material'
-import { useTheme, styled } from '@mui/material/styles'
-// eslint-disable-next-line
-// @ts-ignore
-import uploadImage from '../public/Files And Folder_Two Color_2.svg'
-import FileAttachment from './FileAttachment'
+import { alpha, useTheme, styled } from '@mui/material/styles'
 import {
+  AddFileHandler,
+  ContextProps,
   ExtendedFileProps,
   FileActionProps,
-  PlaceholderImageDimensionProps,
-  ImageDimensionProps,
-  ContextProps,
   FileUploadProps,
-} from "./index.types"
+  ImageDimensionProps,
+  PlaceholderImageDimensionProps,
+  RemoveFileHandler
+} from './index.types'
+import FileAttachment from './FileAttachment'
+import { placeholderImage } from './generated/placeholder'
+import { formatMessage, resolveMessages } from './messages'
 
-const StyledContainer: React.FC<TypographyProps> = styled(Typography)(() => ({
-  "&::-webkit-scrollbar": {
+const StyledContainer = styled('div')(() => ({
+  '&::-webkit-scrollbar': {
     width: 7,
     height: 6
   },
-  "&::-webkit-scrollbar-track": {
-    WebkitBoxShadow: "inset 0 0 6px rgb(125, 161, 196, 0.5)"
+  '&::-webkit-scrollbar-track': {
+    WebkitBoxShadow: 'inset 0 0 6px rgb(125, 161, 196, 0.5)'
   },
-  "&::-webkit-scrollbar-thumb": {
+  '&::-webkit-scrollbar-thumb': {
     WebkitBorderRadius: 4,
     borderRadius: 4,
-    background: "rgba(0, 172, 193, .5)",
-    WebkitBoxShadow: "inset 0 0 6px rgba(25, 118, 210, .5)"
+    background: 'rgba(0, 172, 193, .5)',
+    WebkitBoxShadow: 'inset 0 0 6px rgba(25, 118, 210, .5)'
   },
-  "&::-webkit-scrollbar-thumb:window-inactive": {
-    background: "rgba(125, 161, 196, 0.5)"
+  '&::-webkit-scrollbar-thumb:window-inactive': {
+    background: 'rgba(125, 161, 196, 0.5)'
   }
 }))
 
-const oneMega: number = 1024 * 1024
+const oneMega = 1024 * 1024
+
+/**
+ * @name isFileDrag
+ * @description Un dépôt de fichiers (et non de texte ou d'un lien).
+ * @param event
+ * @returns boolean
+ */
+const isFileDrag = (event: React.DragEvent<HTMLElement>): boolean => {
+  const types = event.dataTransfer?.types
+
+  // Certains navigateurs n'exposent pas `types` : on ne bloque pas.
+  return !types || types.length === 0 || Array.from(types).includes('Files')
+}
 
 /**
  * @name FileUpload
@@ -65,42 +77,48 @@ function FileUpload(props: FileUploadProps) {
     onError,
     disabled,
     imageSrc,
-    getBase64,
+    getBase64 = false,
     imageSrcAlt,
-    multiFile,
-    leftLabel,
-    rightLabel,
+    multiFile = true,
     buttonLabel,
-    maxFileSize,
+    maxFileSize = 0,
     bannerProps,
     BannerProps,
-    acceptedType,
-    defaultFiles,
+    acceptedType = '*/*',
+    defaultFiles = [],
     onFilesChange,
+    disableDragDrop,
     maxUploadFiles = 0,
     containerProps,
     ContainerProps,
     onContextReady,
-    showPlaceholderImage,
+    showPlaceholderImage = true,
     errorSizeMessage,
-    allowedExtensions,
+    allowedExtensions = [],
     buttonRemoveLabel,
-    LabelsGridProps,
-    PlaceholderGridProps,
+    messages,
     filesContainerHeight,
-    maxFilesContainerHeight,
+    maxFilesContainerHeight = 300,
+    filesLayout = 'list',
     placeholderImageDimension,
-    PlaceholderImageDimension,
+    PlaceholderImageDimension
   } = props
 
   const theme = useTheme()
 
-  // noinspection JSDeprecatedSymbols
-  const bannerCompatibilityProps: object = { ...bannerProps, ...BannerProps }
-  // noinspection JSDeprecatedSymbols
-  const containerCompatibilityProps: object = { ...containerProps, ...ContainerProps }
-  // noinspection JSDeprecatedSymbols
-  const { lg, md, sm, xs }: PlaceholderImageDimensionProps  = {
+  // Textes anglais par défaut, surchargeables par `messages` ; les props
+  // historiques (`title`, `header`, `buttonLabel`...) gardent la priorité.
+  const text = resolveMessages(messages)
+  const panelTitle = title ?? text.title
+  const dropHeader = header ?? text.header
+  const placeholderAlt = imageSrcAlt ?? text.imageAlt
+  const chooseLabel = buttonLabel ?? text.chooseFile
+  const removeAllLabel = buttonRemoveLabel ?? text.removeAll
+
+  // Compatibilité : les props dépréciées sont fusionnées dans les nouvelles.
+  const bannerCompatibilityProps = { ...bannerProps, ...BannerProps }
+  const containerCompatibilityProps = { ...containerProps, ...ContainerProps }
+  const { lg, md, sm, xs }: PlaceholderImageDimensionProps = {
     ...placeholderImageDimension,
     ...PlaceholderImageDimension
   }
@@ -113,23 +131,22 @@ function FileUpload(props: FileUploadProps) {
 
   const inputRef = useRef<HTMLInputElement | null>(null)
   const buttonDeleteRef = useRef<HTMLButtonElement | null>(null)
-  const filesCardRef = useRef<HTMLDivElement | null>(null)
+
+  const isXsUp = useMediaQuery(theme.breakpoints.up('xs'))
+  const isSmUp = useMediaQuery(theme.breakpoints.up('sm'))
+  const isMdUp = useMediaQuery(theme.breakpoints.up('md'))
+  const isLgUp = useMediaQuery(theme.breakpoints.up('lg'))
+
   let imageDimension: ImageDimensionProps = { width: 128, height: 128 }
 
-  if (useMediaQuery(theme.breakpoints.up('xs')) && xs) {
-    imageDimension = xs
-  }
-
-  if (useMediaQuery(theme.breakpoints.up('sm')) && sm) {
-    imageDimension = sm
-  }
-
-  if (useMediaQuery(theme.breakpoints.up('md')) && md) {
-    imageDimension = md
-  }
-
-  if (useMediaQuery(theme.breakpoints.up('lg')) && lg) {
+  if (isLgUp && lg) {
     imageDimension = lg
+  } else if (isMdUp && md) {
+    imageDimension = md
+  } else if (isSmUp && sm) {
+    imageDimension = sm
+  } else if (isXsUp && xs) {
+    imageDimension = xs
   }
 
   /**
@@ -139,114 +156,101 @@ function FileUpload(props: FileUploadProps) {
    * @param filesTab
    * @returns void
    */
-  const addFile = (event: ChangeEvent<HTMLInputElement>, filesTab?: ExtendedFileProps[]): boolean => {
+  const addFile: AddFileHandler = (event, filesTab) => {
     setAnimate(false)
     setError(null)
 
-    // eslint-disable-next-line
-    // @ts-ignore
-    if (!filesTab && event.target.files) {
-      // eslint-disable-next-line
-      // @ts-ignore
-      filesTab = event.target.files
-    }
+    const selectedFiles =
+      filesTab || (event.target as HTMLInputElement | null)?.files
 
-    if ((!filesTab || filesTab.length === 0) && onError) {
-      onError(`Empty file input`)
+    if ((!selectedFiles || selectedFiles.length === 0) && onError) {
+      onError(text.emptyFile)
       return false
     }
 
-    if (maxUploadFiles) {
-      if ((maxUploadFiles - files.length <= 0) && onError) {
-        const errorMessage = `You cannot attach more than ${maxUploadFiles} files`
+    if (maxUploadFiles && maxUploadFiles - files.length <= 0) {
+      const errorMessage = formatMessage(text.tooManyFiles, {
+        max: maxUploadFiles
+      })
 
-        setError(errorMessage)
-        onError(errorMessage)
-        return false
-      }
+      setError(errorMessage)
+      onError?.(errorMessage)
+      return false
     }
 
     if (window.File && window.FileReader && window.FileList && window.Blob) {
       try {
-
-        // eslint-disable-next-line
-        // @ts-ignore
-        for (let i = 0; i < filesTab?.length; i++) {
-          // eslint-disable-next-line
-          // @ts-ignore
-          const file = filesTab[i]
+        for (let i = 0; i < (selectedFiles?.length ?? 0); i++) {
+          // `filesTab` vient soit d'un FileList (input, drop), soit de fichiers
+          // déjà convertis (path en data URI) : seul le premier cas est relu ici.
+          const file = selectedFiles![i] as File
           const reader = new FileReader()
           const extension = file.type.split('/')[1]
 
           if (maxFileSize && maxFileSize > 0) {
-            if (file.size > (1024 * 1024 * maxFileSize)) {
-              const message = (
-                errorSizeMessage
-                || `The size of files cannot exceed ${maxFileSize}Mb`
-              )
+            if (file.size > 1024 * 1024 * maxFileSize) {
+              const message =
+                errorSizeMessage ??
+                formatMessage(text.fileTooLarge, { max: maxFileSize })
 
               setError(message)
-              if (onError) { onError(message) }
+              onError?.(message)
 
               continue
             }
           }
 
           if (allowedExtensions && allowedExtensions.length > 0) {
-            const isAllowed = allowedExtensions
-              .findIndex(
-                (ext: string) => ext.toLowerCase() === extension.toLowerCase()
+            const isAllowed =
+              allowedExtensions.findIndex(
+                (ext: string) => ext.toLowerCase() === extension?.toLowerCase()
               ) !== -1
 
             if (!isAllowed) {
-              const errorMessage = `Extension .${extension} has been excluded`
+              const errorMessage = formatMessage(text.extensionNotAllowed, {
+                extension
+              })
 
               setError(errorMessage)
-              if (onError) { onError(errorMessage) }
+              onError?.(errorMessage)
 
               continue
             }
           }
 
           if (!getBase64) {
-            originalFiles.push(file)
+            originalFiles.push(file as unknown as ExtendedFileProps)
             setOriginalFiles(originalFiles)
           }
 
-          reader.addEventListener("load", function () {
-            files.push({
+          reader.addEventListener(
+            'load',
+            function (this: FileReader) {
+              files.push({
                 name: file.name,
                 size: file.size,
-                // eslint-disable-next-line
-                // @ts-ignore
-                path: this.result,
+                path: this.result as string,
                 type: file.type,
                 contentType: file.type,
-                // eslint-disable-next-line
-                // @ts-ignore
                 lastModified: file.lastModified,
                 extension: extension?.toLowerCase()
-              }
-            )
+              })
 
-            setFiles([ ...files ])
-          }, false)
+              setFiles([...files])
+            },
+            false
+          )
 
-          // eslint-disable-next-line
-          // @ts-ignore
           reader.readAsDataURL(file)
         }
 
-        // eslint-disable-next-line
-        // @ts-ignore
-        event.target.value = ''
+        if (event.target) {
+          ;(event.target as HTMLInputElement).value = ''
+        }
 
         return true
-
-        // eslint-disable-next-line
-        // @ts-ignore
-      } catch (e: DOMException<unknown>) {
-        setError(e.toString())
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e))
         return false
       }
     }
@@ -259,80 +263,86 @@ function FileUpload(props: FileUploadProps) {
    * @description
    * @param event
    * @param index
-   * @returns void
+   * @returns void | le fichier supprimé
    */
-    // eslint-disable-next-line
-    // @ts-ignore
-  const removeFile = (event: MouseEvent<HTMLButtonElement, MouseEvent>, index?: number): void | object => {
-      setError(null)
+  const removeFile: RemoveFileHandler = (_event, index) => {
+    setError(null)
 
-      if (inputRef.current) {
-        inputRef.current.value = ''
-      }
-
-      if (typeof index !== 'number') {
-        setFiles([])
-        setOriginalFiles([])
-        return
-      }
-
-      if (index < 0 || index > files.length-1) {
-        return console.error("item's index not found...")
-      }
-
-      const deletedFile = { ...files[index] }
-
-      files?.splice(index, 1)
-      originalFiles?.splice(index, 1)
-
-      setFiles([ ...files ])
-      setOriginalFiles([ ...originalFiles ])
-
-      return deletedFile
+    if (inputRef.current) {
+      inputRef.current.value = ''
     }
+
+    if (typeof index !== 'number') {
+      setFiles([])
+      setOriginalFiles([])
+      return
+    }
+
+    if (index < 0 || index > files.length - 1) {
+      return console.error("item's index not found...")
+    }
+
+    const deletedFile = { ...files[index] }
+
+    files?.splice(index, 1)
+    originalFiles?.splice(index, 1)
+
+    setFiles([...files])
+    setOriginalFiles([...originalFiles])
+
+    return deletedFile
+  }
+
+  const isDragDropEnabled = !disabled && !disableDragDrop
+
+  /**
+   * Compte les `dragenter`/`dragleave` en cours.
+   *
+   * Ces évènements se déclenchent aussi sur les enfants de la zone (image,
+   * bouton, textes) : un simple booléen ferait clignoter le surlignage dès que
+   * le curseur passe d'un enfant à l'autre. Le compteur ne retombe à zéro
+   * qu'à la sortie réelle de la zone.
+   */
+  const dragDepth = useRef(0)
 
   /**
    * @name handleDragEnter
    * @description
    * @returns void
    */
-    // eslint-disable-next-line
-    // @ts-ignore
-  const handleDragEnter = useCallback<React.DragEventHandler<HTMLElement>>((event: DragEvent<HTMLElement>) => {
+  const handleDragEnter = useCallback(
+    (event: React.DragEvent<HTMLElement>) => {
+      if (!isDragDropEnabled || !isFileDrag(event)) {
+        return
+      }
+
       event.preventDefault()
+      dragDepth.current += 1
       setAnimate(true)
-    }, [])
+    },
+    [isDragDropEnabled]
+  )
 
   /**
    * @name handleDragOver
-   * @description
+   * @description Autorise le dépôt et affiche le curseur « copier ».
    * @returns void
    */
-    // eslint-disable-next-line
-    // @ts-ignore
-  const handleDragOver = useCallback<React.DragEventHandler<HTMLElement>>((event: DragEvent<HTMLElement>): void => {
-      event.stopPropagation()
-      event.preventDefault()
-    }, [])
+  const handleDragOver = useCallback(
+    (event: React.DragEvent<HTMLElement>): void => {
+      if (!isDragDropEnabled || !isFileDrag(event)) {
+        return
+      }
 
-  /**
-   * @name handleDrop
-   * @description
-   * @returns void
-   */
-    // eslint-disable-next-line
-    // @ts-ignore
-  const handleDrop = useCallback<React.DragEventHandler<HTMLElement>>((event: DragEvent<HTMLElement>): void => {
       event.stopPropagation()
       event.preventDefault()
 
-      setAnimate(false)
-
-      setAction({
-        event,
-        files: event.dataTransfer?.files,
-      })
-    }, [])
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'copy'
+      }
+    },
+    [isDragDropEnabled]
+  )
 
   /**
    * @name handleDragLeave
@@ -340,56 +350,88 @@ function FileUpload(props: FileUploadProps) {
    * @returns void
    */
   const handleDragLeave = useCallback((): void => {
+    if (!isDragDropEnabled) {
+      return
+    }
+
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+
+    if (dragDepth.current === 0) {
+      setAnimate(false)
+    }
+  }, [isDragDropEnabled])
+
+  /**
+   * @name handleDragEnd
+   * @description Le glisser est abandonné (Échap, dépôt hors zone).
+   * @returns void
+   */
+  const handleDragEnd = useCallback((): void => {
+    dragDepth.current = 0
     setAnimate(false)
   }, [])
 
   /**
+   * @name handleDrop
+   * @description
+   * @returns void
+   */
+  const handleDrop = useCallback(
+    (event: React.DragEvent<HTMLElement>): void => {
+      event.stopPropagation()
+      event.preventDefault()
+
+      dragDepth.current = 0
+      setAnimate(false)
+
+      if (!isDragDropEnabled) {
+        return
+      }
+
+      const droppedFiles = event.dataTransfer?.files
+
+      // Un glisser de texte ou de lien n'a pas de fichier : rien à ajouter.
+      if (!droppedFiles || droppedFiles.length === 0) {
+        return
+      }
+
+      setAction({
+        event,
+        files: droppedFiles
+      })
+    },
+    [isDragDropEnabled]
+  )
+
+  /**
    * @name getContext
    * @description
-   * @returns {{input: undefined, removeFile: removeFile, files: *[], addFile: addFile}}
+   * @returns contexte exposé à l'appelant
    */
   const getContext = (): ContextProps => ({
-    addFile: addFile,
-    removeFile: removeFile,
+    addFile,
+    removeFile,
     input: inputRef.current,
     files: getBase64 ? files : originalFiles
   })
 
   useEffect(() => {
     if (
-      inputRef.current
-      && onContextReady
-      && typeof onContextReady === 'function') {
+      inputRef.current &&
+      onContextReady &&
+      typeof onContextReady === 'function'
+    ) {
       onContextReady(getContext())
     }
     // eslint-disable-next-line
   }, [inputRef.current])
 
   useEffect(() => {
-    const dragDiv = filesCardRef.current
-
-    if (dragDiv && !dragDiv.ondrop && !disabled) {
-      // eslint-disable-next-line
-      // @ts-ignore
-      dragDiv.ondrop = handleDrop
-      // eslint-disable-next-line
-      // @ts-ignore
-      dragDiv.ondragend = handleDragLeave
-      // eslint-disable-next-line
-      // @ts-ignore
-      dragDiv.ondragover = handleDragOver
-      // eslint-disable-next-line
-      // @ts-ignore
-      dragDiv.ondragenter = handleDragEnter
-    }
-    // eslint-disable-next-line
-  }, [filesCardRef.current])
-
-  useEffect(() => {
     if (
-      defaultFiles
-      && defaultFiles.length > 0
-      && files.length !== defaultFiles.length) {
+      defaultFiles &&
+      defaultFiles.length > 0 &&
+      files.length !== defaultFiles.length
+    ) {
       setFiles(defaultFiles)
     }
     // eslint-disable-next-line
@@ -397,8 +439,6 @@ function FileUpload(props: FileUploadProps) {
 
   useEffect(() => {
     if (action?.event && action?.files) {
-      // eslint-disable-next-line
-      // @ts-ignore
       addFile(action.event, action.files)
       setAction(null)
     }
@@ -413,144 +453,145 @@ function FileUpload(props: FileUploadProps) {
     // eslint-disable-next-line
   }, [files, action])
 
-  const background: string = animate ?
-    theme.palette.secondary.light : theme.palette.primary.light
+  // Fond doux teinté par la couleur primaire du thème : la zone de dépôt se
+  // distingue du papier de la carte en clair comme en sombre, sans le contraste
+  // dur d'un aplat ni de bordure. Le survol renforce légèrement la teinte.
+  const isDark = theme.palette.mode === 'dark'
+  const tint = animate ? (isDark ? 0.24 : 0.12) : isDark ? 0.08 : 0.045
+  const background = alpha(theme.palette.primary.main, tint)
 
   return (
-    <>
-      <Paper
-        sx={{ p: 1 }}
-        elevation={0}
-        ref={filesCardRef}
-        variant="outlined"
-        { ...containerCompatibilityProps }
+    <Paper
+      sx={{ p: 1 }}
+      elevation={0}
+      variant="outlined"
+      {...containerCompatibilityProps}
+    >
+      <Typography
+        gutterBottom
+        component="div"
+        sx={{ display: 'flex', color: 'text.secondary' }}
       >
-        <Typography
-          gutterBottom
-          component="div"
-          color="textSecondary"
-          sx={{ display: 'flex' }}
-        >
-          <Box sx={{ flexGrow: 1, fontSize: 12 }}>
-            {title}
-          </Box>
+        <Box sx={{ flexGrow: 1, fontSize: 12 }}>{panelTitle}</Box>
 
-          {files?.length > 0 &&
+        {files?.length > 0 && (
           <Box sx={{ fontSize: 12 }}>
-            {files.length}
+            {formatMessage(
+              files.length > 1 ? text.filesJoined : text.fileJoined,
+              {
+                count: `${files.length}${
+                  maxUploadFiles > 0 ? `/${maxUploadFiles}` : ''
+                }`
+              }
+            )}
+          </Box>
+        )}
+      </Typography>
 
-            {maxUploadFiles > 0 &&
-            `/${maxUploadFiles}`} file{files?.length > 1 && 's'} joined
-          </Box>}
-        </Typography>
-
-        <Paper
-          elevation={0}
-          sx={{ p: 1, transition: 500, background }}
-          { ...bannerCompatibilityProps }
-        >
-          <Grid
-            container
-            spacing={2}
-            alignItems="center"
-            justifyContent="center"
-          >
-            {showPlaceholderImage &&
-            <Grid
-              item
-              xs={12} sm={3} md={4}
-              sx={{ textAlign: 'center', mt: { xs: -3, sm: 2 } }}
-              {...PlaceholderGridProps}
-            >
+      <Paper
+        elevation={0}
+        sx={{
+          p: 1,
+          transition: 'background-color 200ms ease',
+          background
+        }}
+        {...bannerCompatibilityProps}
+        // Zone de dépôt : les handlers vivent ici, pas sur le conteneur, pour
+        // que le glisser ne déclenche rien au-dessus de la liste des fichiers.
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDragEnd={handleDragEnd}
+        onDrop={handleDrop}
+      >
+        {showPlaceholderImage && (
+          <Stack direction="column" sx={{ textAlign: 'center' }}>
+            <Box sx={{ textAlign: 'center' }}>
               <img
-                alt={imageSrcAlt}
-                src={imageSrc || uploadImage}
+                alt={placeholderAlt}
+                src={imageSrc || placeholderImage}
                 width={imageDimension.width}
                 height={imageDimension.height}
               />
-            </Grid>}
-
-            <Grid
-              item
-              xs={12} sm md
-              sx={{
-                color: "#fff",
-                textAlign: 'center',
-                mt: { xs: showPlaceholderImage ? -4 : 0, sm: 2 }
-              }}
-              {...LabelsGridProps}
-            >
-              <Hidden smDown>
-                <Typography variant="h5">
-                  <b>{header}</b>
-                </Typography>
-              </Hidden>
-              <Hidden smUp>
-                <Typography variant="h6">
-                  <b>{header}</b>
-                </Typography>
-              </Hidden>
+            </Box>
+            <Box>
+              <Typography
+                variant="h5"
+                sx={{ display: { xs: 'none', sm: 'block' } }}
+              >
+                <b>{dropHeader}</b>
+              </Typography>
+              <Typography
+                variant="h6"
+                sx={{ display: { xs: 'block', sm: 'none' } }}
+              >
+                <b>{dropHeader}</b>
+              </Typography>
               <Typography variant="caption">
-                {leftLabel}
+                {/*leftLabel*/}
                 <Button
                   size="small"
-                  color="secondary"
-                  variant="outlined"
+                  color="primary"
+                  variant="text"
                   disabled={disabled}
                   onClick={(): void => inputRef.current?.click()}
-                  sx={{
-                    m: .5,
-                    color: theme.palette.grey["50"],
-                    borderColor: theme.palette.grey["50"],
-                    '&:hover': {
-                      borderColor: theme.palette.grey["50"]
-                    }
-                  }}
+                  sx={{ m: 0.5 }}
                 >
-                  {buttonLabel}
+                  {chooseLabel}
                 </Button>
-                {rightLabel}
+                {/*rightLabel*/}
               </Typography>
               <input
                 type="file"
                 ref={inputRef}
-                onChange={(event) => addFile(event)}
                 multiple={multiFile}
                 accept={acceptedType}
-                style={{ display: "none" }}
+                style={{ display: 'none' }}
+                onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                  addFile(event)
+                }
               />
-            </Grid>
-          </Grid>
-        </Paper>
+            </Box>
+          </Stack>
+        )}
+      </Paper>
 
-        {error &&
-        <Alert
-          color="error"
-          severity="error"
-          sx={{ mt: 1 }}
-          onClose={() => setError(null)}
-        >
+      {error && (
+        <Alert severity="error" sx={{ mt: 1 }} onClose={() => setError(null)}>
           {error}
-        </Alert>}
+        </Alert>
+      )}
 
-        {files?.length > 0 &&
+      {files?.length > 0 && (
         <React.Fragment>
           <StyledContainer
-            // eslint-disable-next-line
-            // @ts-ignore
-            component="div"
+            data-layout={filesLayout}
             sx={{
-              overflowY: "auto",
-              mt: 2, mr: -1, pr: 1,
+              overflowY: 'auto',
+              mt: 2,
+              mr: -1,
+              pr: 1,
               height: filesContainerHeight,
-              maxHeight: maxFilesContainerHeight
+              maxHeight: maxFilesContainerHeight,
+              ...(filesLayout === 'cards'
+                ? {
+                    display: 'grid',
+                    gap: 1,
+                    gridTemplateColumns: {
+                      xs: 'minmax(0, 1fr)',
+                      sm: 'repeat(2, minmax(0, 1fr))',
+                      md: 'repeat(3, minmax(0, 1fr))'
+                    },
+                    alignContent: 'start'
+                  }
+                : {})
             }}
           >
             {files?.map((file, index) => {
-              let size: string = (file.size/1024).toFixed(2) + ' Kb'
+              let size: string = (file.size / 1024).toFixed(2) + ' Kb'
 
               if (file.size > oneMega) {
-                size = (file.size/oneMega).toFixed(2) + ' Mb'
+                size = (file.size / oneMega).toFixed(2) + ' Mb'
               }
 
               return (
@@ -558,9 +599,16 @@ function FileUpload(props: FileUploadProps) {
                   file={file}
                   size={size}
                   index={index}
+                  layout={filesLayout}
                   disabled={disabled}
+                  removeFileLabel={formatMessage(text.removeFile, {
+                    name: file.name
+                  })}
                   key={`upload-file--${index}`}
-                  handleRemoveFile={removeFile}
+                  handleRemoveFile={(
+                    event: MouseEvent<HTMLButtonElement>,
+                    fileIndex: number
+                  ) => removeFile(event, fileIndex)}
                 />
               )
             })}
@@ -570,74 +618,16 @@ function FileUpload(props: FileUploadProps) {
             <Button
               size="small"
               disabled={disabled}
-              onClick={removeFile}
+              onClick={() => removeFile()}
               ref={buttonDeleteRef}
             >
-              {buttonRemoveLabel || 'Remove all'}
+              {removeAllLabel}
             </Button>
           </Typography>
-        </React.Fragment>}
-      </Paper>
-    </>
+        </React.Fragment>
+      )}
+    </Paper>
   )
 }
-
-FileUpload.propTypes = {
-  getBase64: PropTypes.bool,
-  maxUploadFiles: PropTypes.number,
-  title: PropTypes.string,
-  header: PropTypes.string,
-  leftLabel: PropTypes.string,
-  rightLabel: PropTypes.string,
-  buttonLabel: PropTypes.string,
-  multiFile: PropTypes.bool,
-  disabled: PropTypes.bool,
-  defaultFiles: PropTypes.array,
-  maxFileSize: PropTypes.number,
-  maxFilesContainerHeight: PropTypes.number,
-  errorSizeMessage: PropTypes.string,
-  imageSrc: PropTypes.string,
-  imageSrcAlt: PropTypes.string,
-  acceptedType: PropTypes.string,
-  bannerProps: PropTypes.object,
-  BannerProps: PropTypes.object,
-  containerProps: PropTypes.object,
-  ContainerProps: PropTypes.object,
-  allowedExtensions: PropTypes.array,
-  onError: PropTypes.func,
-  onContextReady: PropTypes.func,
-  onFilesChange: PropTypes.func,
-  showPlaceholderImage: PropTypes.bool,
-  LabelsGridProps: PropTypes.object,
-  PlaceholderGridProps: PropTypes.object,
-  placeholderImageDimension: PropTypes.object,
-  PlaceholderImageDimension: PropTypes.object,
-}
-
-FileUpload.defaultProps = {
-  getBase64: false,
-  multiFile: true,
-  maxFileSize: 0,
-  maxUploadFiles: 0,
-  acceptedType: "*/*",
-  defaultFiles: [],
-  allowedExtensions: [],
-  title: "My awesome file uploader",
-  header: ">[Drag to drop]<",
-  leftLabel: "or",
-  rightLabel: "to select files",
-  buttonLabel: "click here",
-  imageSrcAlt: "Placeholder image",
-  maxFilesContainerHeight: 300,
-  showPlaceholderImage: true,
-  placeholderImageDimension: {},
-  PlaceholderImageDimension: {},
-  bannerProps: {},
-  BannerProps: {},
-  containerProps: {},
-  ContainerProps: {},
-  LabelsGridProps: {},
-  PlaceholderGridProps: {},
-} as Partial<PaperProps>
 
 export default FileUpload

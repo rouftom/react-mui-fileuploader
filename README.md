@@ -1,7 +1,7 @@
 <p style="text-align: center;"><a href="" target="_blank"><img alt="" style="text-align: center;" src="public/preview.png"></a></p>
 
 <h1 style="text-align: center;">🗃️ React Material Fileuploader</h1>
-<p style="text-align: center;">developed with <a target="_blank" href="https://mui.com">@mui v5</a> </p>
+<p style="text-align: center;">developed with <a target="_blank" href="https://mui.com">@mui v9</a> </p>
 
 <p style="text-align: center;">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue.svg">
@@ -12,7 +12,7 @@
 
 ---
 
-React mui fileuploader is a React component based on @mui v5 that allows you to upload files with an awesome ui component.
+React mui fileuploader is a React component based on @mui v9 (React 18/19) that allows you to upload files with an awesome ui component.
 
 ## [DEMO](https://eb6ie7.csb.app/)
 
@@ -76,6 +76,53 @@ return (
 )
 ```
 
+## Drag and drop
+
+Files are dropped on the soft tinted area (the header), not on the file list.
+The drop zone uses the primary colour at a low opacity, without a border: it
+stands out from the card in light and dark mode. While hovering, the tint
+deepens and the cursor switches to "copy"; the highlight stays stable when the
+pointer crosses the image or the button, and clears as soon as the zone is
+left. Dragging text or a link is ignored, an empty drop does not trigger
+`onError`, and `disableDragDrop` (or `disabled`) turns dropping off entirely.
+
+## File layout
+
+`filesLayout` chooses how attachments are listed:
+
+| Value            | Rendering                                                      |
+| ---------------- | -------------------------------------------------------------- |
+| `list` (default) | one row per file, removable with the cross button               |
+| `cards`          | cards on one, two or three responsive columns (`xs`/`sm`/`md`) |
+
+```jsx
+<FileUpload filesLayout="cards" defaultFiles={files} />
+```
+
+## Texts
+
+Every visible string is in English by default and can be replaced. Two options:
+
+- the `messages` prop merges partial overrides with the defaults;
+- the historical props (`title`, `header`, `buttonLabel`, `buttonRemoveLabel`,
+  `imageSrcAlt`, `errorSizeMessage`) keep priority when set.
+
+```jsx
+<FileUpload
+  messages={{
+    header: 'Drop your invoice here',
+    chooseFile: 'Browse',
+    removeAll: 'Clear all',
+    removeFile: 'Remove {name}',
+    filesJoined: '{count} files attached'
+  }}
+/>
+```
+
+`{count}`, `{max}`, `{name}` and `{extension}` are replaced at render time.
+`defaultMessages`, `formatMessage` and the `FileUploadMessages` type are
+exported too.
+
 ## 🎨 Possible application
 
 ```javascript
@@ -135,6 +182,7 @@ root.render(<MuiFileUploader />)
 |    rightLabel  	|  `string` 	|  `false` 	|  Banner right label 	| 
 |    buttonLabel  	|  `string` 	|  `false` 	|  Banner button label 	| 
 |    buttonRemoveLabel  	|  `string` 	|  `false` 	|  Remove button label 	| 
+|    messages  	|  `object` 	|  `false` 	|  Text overrides, merged with the English defaults (see **Texts**) 	| 
 |    disabled  	|  `boolean` 	|  `false` 	|  This property enables or disables the component. Default value `false` 	|  
 |    maxFileSize  	|  `number` 	|  `false` 	|  Maximum size (in mb) for files to add. Default value `0`. Value `0` means `unlimited size` 	| 
 |    maxUploadFiles  	|  `number` 	|  `false` 	|  Maximum files to add. Default to `0`. Value `0` means `unlimited size` 	| 
@@ -170,34 +218,9 @@ root.render(<MuiFileUploader />)
 
 <a href="https://www.buymeacoffee.com/Lnp9rkM" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 40px !important;width: 180px !important;" ></a>
 
-* Btc address: `bc1qettgagenn9nc8ks7ghntjfme96yvvkfhntk774`
-
-* Eth address: `0xB0413d8D0336E263e289A915c383e152155881E0`
 
 
 
 ## License
 
-### react-mui-fileuploader
-
-MIT License
-
-Copyright (c) 2023 rouftom
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+MIT (c) rouftom
