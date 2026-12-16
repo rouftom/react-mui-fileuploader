@@ -38,7 +38,7 @@
   "scripts": {
     "assets": "bun scripts/build-placeholder.mjs",
     "build": "bun run assets && tsdown && cp types/index.d.cts dist/index.d.cts",
-    "dev": "tsdown --watch",
+    "dev": "tsdown --watch --no-clean",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src",
     "test": "bun test --preload ../../../test-setup.ts"
