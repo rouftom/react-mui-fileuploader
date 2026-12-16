@@ -99,6 +99,30 @@ left. Dragging text or a link is ignored, an empty drop does not trigger
 <FileUpload filesLayout="cards" defaultFiles={files} />
 ```
 
+## Texts
+
+Every visible string is in English by default and can be replaced. Two options:
+
+- the `messages` prop merges partial overrides with the defaults;
+- the historical props (`title`, `header`, `buttonLabel`, `buttonRemoveLabel`,
+  `imageSrcAlt`, `errorSizeMessage`) keep priority when set.
+
+```jsx
+<FileUpload
+  messages={{
+    header: 'Drop your invoice here',
+    chooseFile: 'Browse',
+    removeAll: 'Clear all',
+    removeFile: 'Remove {name}',
+    filesJoined: '{count} files attached'
+  }}
+/>
+```
+
+`{count}`, `{max}`, `{name}` and `{extension}` are replaced at render time.
+`defaultMessages`, `formatMessage` and the `FileUploadMessages` type are
+exported too.
+
 ## 🎨 Possible application
 
 ```javascript
@@ -158,6 +182,7 @@ root.render(<MuiFileUploader />)
 |    rightLabel  	|  `string` 	|  `false` 	|  Banner right label 	| 
 |    buttonLabel  	|  `string` 	|  `false` 	|  Banner button label 	| 
 |    buttonRemoveLabel  	|  `string` 	|  `false` 	|  Remove button label 	| 
+|    messages  	|  `object` 	|  `false` 	|  Text overrides, merged with the English defaults (see **Texts**) 	| 
 |    disabled  	|  `boolean` 	|  `false` 	|  This property enables or disables the component. Default value `false` 	|  
 |    maxFileSize  	|  `number` 	|  `false` 	|  Maximum size (in mb) for files to add. Default value `0`. Value `0` means `unlimited size` 	| 
 |    maxUploadFiles  	|  `number` 	|  `false` 	|  Maximum files to add. Default to `0`. Value `0` means `unlimited size` 	| 
@@ -201,26 +226,4 @@ root.render(<MuiFileUploader />)
 
 ## License
 
-### react-mui-fileuploader
-
-MIT License
-
-Copyright (c) 2023 rouftom
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+MIT (c) rouftom
