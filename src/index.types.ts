@@ -4,6 +4,8 @@ import type { PaperProps } from '@mui/material'
 export interface FileAttachmentProps {
   /** taille formatée de la pièce jointe (ex. `12.34 Kb`) */
   size: string
+  /** `list` (défaut) ou `cards` : cartes sur des colonnes responsives. */
+  layout?: 'list' | 'cards'
   /** fichier affiché */
   file: FileProps
   /** index de la pièce jointe dans la liste */
@@ -100,6 +102,11 @@ export interface FileUploadProps extends Omit<PaperProps, 'onError'> {
   buttonRemoveLabel?: string
   filesContainerHeight?: number
   maxFilesContainerHeight?: number
+  /**
+   * Disposition des pièces jointes : `list` (défaut) en lignes, ou `cards` en
+   * cartes sur une, deux ou trois colonnes selon la largeur.
+   */
+  filesLayout?: 'list' | 'cards'
   showPlaceholderImage?: boolean
   PlaceholderImageDimension?: PlaceholderImageDimensionProps
   /**

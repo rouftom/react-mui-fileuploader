@@ -97,6 +97,7 @@ function FileUpload(props: FileUploadProps) {
     buttonRemoveLabel,
     filesContainerHeight,
     maxFilesContainerHeight = 300,
+    filesLayout = 'list',
     placeholderImageDimension,
     PlaceholderImageDimension
   } = props
@@ -544,13 +545,26 @@ function FileUpload(props: FileUploadProps) {
       {files?.length > 0 && (
         <React.Fragment>
           <StyledContainer
+            data-layout={filesLayout}
             sx={{
               overflowY: 'auto',
               mt: 2,
               mr: -1,
               pr: 1,
               height: filesContainerHeight,
-              maxHeight: maxFilesContainerHeight
+              maxHeight: maxFilesContainerHeight,
+              ...(filesLayout === 'cards'
+                ? {
+                    display: 'grid',
+                    gap: 1,
+                    gridTemplateColumns: {
+                      xs: 'minmax(0, 1fr)',
+                      sm: 'repeat(2, minmax(0, 1fr))',
+                      md: 'repeat(3, minmax(0, 1fr))'
+                    },
+                    alignContent: 'start'
+                  }
+                : {})
             }}
           >
             {files?.map((file, index) => {
@@ -565,6 +579,7 @@ function FileUpload(props: FileUploadProps) {
                   file={file}
                   size={size}
                   index={index}
+                  layout={filesLayout}
                   disabled={disabled}
                   key={`upload-file--${index}`}
                   handleRemoveFile={(

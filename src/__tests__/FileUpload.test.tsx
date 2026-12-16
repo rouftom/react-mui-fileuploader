@@ -52,7 +52,7 @@ describe('FileUpload (MUI v9)', () => {
     expect(screen.getByText('Remove all')).toBeDefined()
   })
 
-  /** La zone en pointillés : le `Paper` qui porte l'image d'aide. */
+  /** La zone de dépôt teintée : le `Paper` qui porte l'image d'aide. */
   const dropzone = () =>
     screen
       .getByAltText('Placeholder image')
@@ -121,5 +121,28 @@ describe('FileUpload (MUI v9)', () => {
     const { container } = renderUploader({ showPlaceholderImage: false })
 
     expect(container.querySelector('img')).toBeNull()
+  })
+
+  test('liste les pièces jointes en lignes par défaut', () => {
+    const { container } = renderUploader({ defaultFiles: [pdf] })
+
+    const rows = container.querySelectorAll('[data-layout="list"]')
+
+    // Le conteneur puis la ligne de la pièce jointe.
+    expect(rows).toHaveLength(2)
+    expect(rows[1].textContent).toContain('contrat.pdf')
+  })
+
+  test('filesLayout=cards range les pièces jointes en cartes', () => {
+    const { container } = renderUploader({
+      defaultFiles: [pdf],
+      filesLayout: 'cards'
+    })
+
+    const cards = container.querySelectorAll('[data-layout="cards"]')
+
+    // Le conteneur en grille puis la carte de la pièce jointe.
+    expect(cards).toHaveLength(2)
+    expect(cards[1].textContent).toContain('contrat.pdf')
   })
 })

@@ -78,12 +78,26 @@ return (
 
 ## Drag and drop
 
-Files are dropped on the dashed area (the header), not on the file list. While
-hovering, the border highlights and the cursor switches to "copy"; the
-highlight stays stable when the pointer crosses the image or the button, and
-clears as soon as the zone is left. Dragging text or a link is ignored, an
-empty drop does not trigger `onError`, and `disableDragDrop` (or `disabled`)
-turns dropping off entirely.
+Files are dropped on the soft tinted area (the header), not on the file list.
+The drop zone uses the primary colour at a low opacity, without a border: it
+stands out from the card in light and dark mode. While hovering, the tint
+deepens and the cursor switches to "copy"; the highlight stays stable when the
+pointer crosses the image or the button, and clears as soon as the zone is
+left. Dragging text or a link is ignored, an empty drop does not trigger
+`onError`, and `disableDragDrop` (or `disabled`) turns dropping off entirely.
+
+## File layout
+
+`filesLayout` chooses how attachments are listed:
+
+| Value            | Rendering                                                      |
+| ---------------- | -------------------------------------------------------------- |
+| `list` (default) | one row per file, removable with the cross button               |
+| `cards`          | cards on one, two or three responsive columns (`xs`/`sm`/`md`) |
+
+```jsx
+<FileUpload filesLayout="cards" defaultFiles={files} />
+```
 
 ## 🎨 Possible application
 
