@@ -439,14 +439,10 @@ function FileUpload(props: FileUploadProps) {
 
   // Fond doux teinté par la couleur primaire du thème : la zone de dépôt se
   // distingue du papier de la carte en clair comme en sombre, sans le contraste
-  // dur d'un aplat. Le survol renforce légèrement la teinte et la bordure.
+  // dur d'un aplat ni de bordure. Le survol renforce légèrement la teinte.
   const isDark = theme.palette.mode === 'dark'
   const tint = animate ? (isDark ? 0.24 : 0.12) : isDark ? 0.08 : 0.045
   const background = alpha(theme.palette.primary.main, tint)
-  const borderColor = alpha(
-    theme.palette.primary.main,
-    animate ? (isDark ? 0.7 : 0.55) : isDark ? 0.4 : 0.3
-  )
 
   return (
     <Paper
@@ -475,10 +471,7 @@ function FileUpload(props: FileUploadProps) {
         elevation={0}
         sx={{
           p: 1,
-          transition: 'background-color 200ms ease, border-color 200ms ease',
-          borderWidth: 1,
-          borderStyle: 'solid',
-          borderColor,
+          transition: 'background-color 200ms ease',
           background
         }}
         {...bannerCompatibilityProps}
