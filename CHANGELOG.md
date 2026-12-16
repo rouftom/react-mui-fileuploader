@@ -1,4 +1,23 @@
 
+
+## 1.1.0
+
+### Minor Changes
+
+- 32e147d: Ajoute `filesLayout` : `list` (défaut) garde une ligne par pièce jointe,
+  `cards` les range en cartes sur une, deux ou trois colonnes responsives
+  (`xs`, `sm`, `md`). La carte affiche l'icône ou la vignette, le nom sur deux
+  lignes, la taille, l'extension et le bouton de retrait.
+- Première version publiée sur MUI v9 et React 19 (npm restait à 0.5.2) : build
+  tsdown (ESM + CJS + types), types TypeScript publics écrits à la main,
+  placeholder SVG régénéré par le script `assets`, `defaultProps` remplacés par
+  la destructuration et peer dependencies alignées sur MUI v9.
+
+### Patch Changes
+
+- c404245: Donne à la zone de dépôt un fond doux teinté par la primaire du thème, sans
+  bordure : la cible du glisser-déposer se distingue du papier de la carte en
+  clair comme en sombre, avec une transition de 200 ms au survol.
 # Change Log
 All notable changes to this project will be documented in this file.
 
